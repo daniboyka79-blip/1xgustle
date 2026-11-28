@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>1XWALLET — Account, Deposit & Games</title>
+  <style>
+    :root {
+      --bg-main: #222222;
+      --bg-header: #1a1a1a;
+      --bg-panel: #2b2b2b;
+      --bg-card-outer: #363636;
+      --bg-card-inner: #efefef;
+      --gold: #f5d67b;
+      --gold-dark: #d9b44a;
+      --red-ribbon: #e51c23;
+      --green-btn: #5cb85c;
+      --text-light: #ffffff;
+      --text-muted: #9e9e9e;
+      --border-dark: #3a3a3a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #121212; color: var(--text-light); display: flex; justify-content: center; min-height: 100vh; }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-main);
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      padding-bottom: 80px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    }
+
+    /* Splash Screen */
+    #splash {
+      position: fixed; inset: 0; background: #262626; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity 0.4s ease;
+    }
+    .spinner-ring {
+      width: 110px; height: 110px; border-radius: 50%;
+      border: 4px solid transparent;
+      border-top-color: var(--gold); border-bottom-color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      animation: spin 1.1s linear infinite;
+    }
+    .spinner-logo {
+      position: absolute; font-size: 36px; font-weight: 900; font-style: italic;
+      background: linear-gradient(135deg, #fff 35%, var(--gold) 70%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Download Bar */
+    .dl-bar {
+      background: #2c2c2c; padding: 8px 12px; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid #383838; font-size: 13px;
+    }
+    .dl-bar.hidden { display: none; }
+    .dl-close { background: none; border: none; color: #aaa; font-size: 18px; cursor: pointer; }
+    .dl-btn {
+      margin-left: auto; background: var(--gold); color: #1a1a1a; font-weight: 700;
+      border: none; border-radius: 20px; padding: 7px 14px; font-size: 12px; cursor: pointer;
+    }
+
+    /* Top Header */
+    header {
+      background: var(--bg-header); padding: 10px 12px; display: flex; align-items: center;
+      justify-content: space-between; position: sticky; top: 0; z-index: 50;
+      border-bottom: 1px solid #2f2f2f;
+    }
+    .brand { font-size: 21px; font-weight: 900; font-style: italic; letter-spacing: -0.5px; cursor: pointer; }
+    .brand span { color: var(--gold); }
+    .header-deposit-btn {
+      background: var(--gold); color: #1b1b1b; font-weight: 800; border: none;
+      border-radius: 22px; padding: 8px 20px; font-size: 13px; cursor: pointer;
+    }
+    .header-icons { display: flex; align-items: center; gap: 10px; }
+    .icon-circle {
+      width: 36px; height: 36px; border-radius: 50%; background: #333;
+      border: 1px solid #484848; color: #fff; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; font-size: 16px;
+    }
+    .hamburger { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; }
+
+    /* Balance Strip */
+    .balance-strip {
+      background: #1f1f1f; padding: 8px 14px; display: flex; justify-content: space-between;
+      align-items: center; font-size: 12px; border-bottom: 1px solid #303030;
+    }
+    .bal-pill { background: #2d2d2d; padding: 4px 10px; border-radius: 12px; font-weight: 700; }
+    .bal-pill span { color: var(--gold); }
+
+    /* Main Tabs */
+    .nav-tabs {
+      display: flex; background: #1e1e1e; border-bottom: 1px solid #353535; overflow-x: auto;
+    }
+    .nav-tab {
+      flex: 1; min-width: 90px; padding: 12px 6px; text-align: center; font-size: 12px;
+      font-weight: 700; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+    .nav-tab.active { color: #fff; border-bottom-color: var(--gold); background: #262626; }
+
+    /* Account Box */
+    .account-box {
+      padding: 14px; display: flex; align-items: center; justify-content: space-between;
+      background: #252525; border-bottom: 1px solid #333;
+    }
+    .acc-label { font-size: 14px; font-weight: 700; letter-spacing: 0.5px; }
+    .copy-btn {
+      background: #333; border: 1px solid #4a4a4a; color: var(--green-btn);
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-left: 8px;
+    }
+
+    /* Payment Grid */
+    .section-title { padding: 14px 14px 8px; font-size: 15px; font-weight: 700; color: #eee; }
+    .pay-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 14px 10px;
+    }
+    .pay-card {
+      background: var(--bg-card-outer); border-radius: 10px; padding: 8px;
+      position: relative; overflow: hidden; cursor: pointer; transition: transform 0.12s;
+      border: 1px solid #444;
+    }
+    .pay-card:active { transform: scale(0.97); }
+    .bonus-ribbon {
+      position: absolute; top: 0; right: 0; background: var(--red-ribbon); color: #fff;
+      font-size: 10px; font-weight: 800; padding: 3px 10px; border-bottom-left-radius: 8px;
+    }
+    .pay-logo-box {
+      background: var(--bg-card-inner); height: 56px; border-radius: 6px; margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; font-weight: 900;
+      font-size: 15px; color: #111; padding: 4px; text-align: center;
+    }
+    .pay-name {
+      text-align: center; font-size: 12px; color: #e2e2e2; margin-top: 7px; font-weight: 500;
+    }
+
+    /* Views */
+    .view-section { display: none; padding: 14px; }
+    .view-section.active { display: block; }
+    #view-wallet.active { padding: 0; }
+
+    /* Forms & Inputs */
+    .card-panel {
+      background: var(--bg-panel); border-radius: 12px; padding: 16px; margin-bottom: 14px;
+      border: 1px solid #3c3c3c;
+    }
+    .field-group { margin-bottom: 12px; }
+    .field-group label { display: block; font-size: 12px; color: #bbb; margin-bottom: 5px; }
+    .field-group input, .field-group select {
+      width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #4a4a4a;
+      background: #1c1c1c; color: #fff; font-size: 14px; outline: none;
+    }
+    .field-group input:focus { border-color: var(--gold); }
+    .btn-primary {
+      width: 100%; padding: 12px; border-radius: 8px; border: none; background: var(--gold);
+      color: #181818; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .btn-green {
+      width: 100%; padding: 12px; border-radius: 8px; border: none; background: var(--green-btn);
+      color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .btn-danger {
+      background: #d9534f; color: #fff; border: none; padding: 6px 12px; border-radius: 6px;
+      font-weight: 700; cursor: pointer; font-size: 12px;
+    }
+
+    /* Slide-out Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 200; display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; right: -300px; width: 275px; height: 100%; background: #262626;
+      z-index: 201; transition: right 0.25s ease; padding: 16px; overflow-y: auto;
+      border-left: 1px solid #3a3a3a;
+    }
+    .drawer.open { right: 0; }
+    .drawer-item {
+      padding: 12px 8px; border-bottom: 1px solid #333; font-size: 14px; font-weight: 600;
+      display: flex; align-items: center; gap: 10px; cursor: pointer; color: #eee;
+    }
+    .drawer-item:hover { color: var(--gold); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 300;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 480px; background: #262626; border-top-left-radius: 18px;
+      border-top-right-radius: 18px; padding: 18px; border-top: 2px solid var(--gold);
+      max-height: 90vh; overflow-y: auto;
+    }
+
+    /* Games */
+    .slot-machine {
+      display: flex; justify-content: center; gap: 12px; margin: 16px 0;
+    }
+    .reel {
+      width: 82px; height: 82px; background: #181818; border: 2px solid var(--gold);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+    }
+
+    /* Floating Support */
+    .chat-fab {
+      position: fixed; bottom: 18px; right: 18px; width: 52px; height: 52px; border-radius: 50%;
+      background: #67b930; color: #fff; border: none; font-size: 24px; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5); z-index: 90;
+    }
+
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .badge-PENDING { background: #f0ad4e; color: #111; }
+    .badge-APPROVED, .badge-COMPLETED { background: #5cb85c; color: #fff; }
+    .badge-REJECTED { background: #d9534f; color: #fff; }
+    .toast {
+      position: fixed; top: 65px; left: 50%; transform: translateX(-50%);
+      background: #111; border: 1px solid var(--gold); color: #fff; padding: 10px 16px;
+      border-radius: 10px; font-size: 13px; z-index: 500; display: none; max-width: 90%;
+    }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <div class="spinner-ring"></div>
+    <div class="spinner-logo">1X</div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <!-- Download Banner -->
+    <div class="dl-bar" id="dlBar">
+      <button class="dl-close" onclick="document.getElementById('dlBar').classList.add('hidden')">✕</button>
+      <span>🤖 Download the mobile app!</span>
+      <button class="dl-btn" onclick="showToast('Add to Home Screen from browser menu for APK/PWA experience!')">DOWNLOAD ⬇</button>
+    </div>
+
+    <!-- Header -->
+    <header>
+      <div class="brand" onclick="switchTab('wallet')"><span>1X</span>SLOTS</div>
+      <button class="header-deposit-btn" onclick="switchTab('wallet')">DEPOSIT</button>
+      <div class="header-icons">
+        <button class="icon-circle" onclick="switchTab('office')" title="Personal Office & Phone Edit">👤</button>
+        <button class="hamburger" onclick="toggleDrawer(true)">☰</button>
+      </div>
+    </header>
+
+    <!-- Live Balance Strip -->
+    <div class="balance-strip">
+      <div class="bal-pill">ETB: <span id="topEtb">0.00</span></div>
+      <div class="bal-pill">Bonus: <span id="topBonus">0.00</span></div>
+      <div class="bal-pill">USDT: <span id="topUsdt">0.00</span></div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <div class="nav-tab active" data-tab="wallet" onclick="switchTab('wallet')">DEPOSIT / WITHDRAW</div>
+      <div class="nav-tab" data-tab="office" onclick="switchTab('office')">OFFICE / PHONE</div>
+      <div class="nav-tab" data-tab="games" onclick="switchTab('games')">SLOTS & WHEEL</div>
+      <div class="nav-tab" data-tab="history" onclick="switchTab('history')">HISTORY</div>
+      <div class="nav-tab" id="adminTabBtn" style="display:none;color:#f5d67b;" data-tab="admin" onclick="switchTab('admin')">ADMIN</div>
+    </div>
+
+    <!-- VIEW 1: WALLET (DEPOSIT & WITHDRAW) -->
+    <div id="view-wallet" class="view-section active">
+      <div class="account-box">
+        <div>
+          <span class="acc-label">ACCOUNT <span id="displayAccountId">GUEST</span></span>
+          <button class="copy-btn" onclick="copyAccountId()">📋 Copy</button>
+        </div>
+        <select id="txDirection" onchange="renderPayments()" style="background:#333;color:#fff;border:1px solid #555;padding:6px 10px;border-radius:8px;font-weight:700;">
+          <option value="DEPOSIT">DEPOSIT</option>
+          <option value="WITHDRAW">WITHDRAW</option>
+        </select>
+      </div>
+
+      <div style="padding: 10px 14px 0;">
+        <input type="text" id="searchMethod" oninput="renderPayments()" placeholder="Search Telebirr, CBEBirr, USDT, Bitcoin..."
+               style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#1a1a1a;color:#fff;" />
+      </div>
+
+      <div id="paymentSections"></div>
+    </div>
+
+    <!-- VIEW 2: PERSONAL OFFICE & PHONE EDIT (/en/office/phoneedit) -->
+    <div id="view-office" class="view-section">
+      <!-- Auth Box (Shown when logged out) -->
+      <div id="authCard" class="card-panel">
+        <h3 style="margin-bottom:10px;color:var(--gold);">Account Login / Registration</h3>
+        <p style="font-size:12px;color:#aaa;margin-bottom:12px;">First registered account automatically gets Admin privileges to approve Telebirr/CBEBirr/USDT deposits.</p>
+        <div class="field-group">
+          <label>Username or Account ID</label>
+          <input type="text" id="authUser" placeholder="e.g. daniel21" />
+        </div>
+        <div class="field-group">
+          <label>Password</label>
+          <input type="password" id="authPass" placeholder="••••••" />
+        </div>
+        <div class="field-group">
+          <label>Phone Number (Optional on register)</label>
+          <input type="text" id="authPhone" placeholder="+251911223344" />
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-primary" onclick="submitAuth('/api/login')">LOGIN</button>
+          <button class="btn-green" onclick="submitAuth('/api/register')">REGISTER</button>
+        </div>
+      </div>
+
+      <!-- Profile & Phone Edit Form (Shown when logged in) -->
+      <div id="officeCard" class="card-panel" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="color:var(--gold);">Personal Profile & Phone Link</h3>
+          <button onclick="logoutUser()" style="background:#444;color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;">Logout</button>
+        </div>
+        <div style="background:#1c1c1c;padding:10px;border-radius:8px;margin-bottom:12px;font-size:13px;">
+          <div>Account ID: <strong id="profAccId" style="color:var(--gold);"></strong></div>
+          <div>Phone Status: <span id="profPhoneStatus"></span></div>
+        </div>
+        <div class="field-group">
+          <label>Phone Number (For Telebirr / CBEBirr Payouts)</label>
+          <input type="text" id="editPhone" placeholder="+251911000000 or 0911000000" />
+        </div>
+        <div class="field-group">
+          <label>Full Name</label>
+          <input type="text" id="editFullName" placeholder="Your Full Name" />
+        </div>
+        <div class="field-group">
+          <label>Email Address</label>
+          <input type="email" id="editEmail" placeholder="name@example.com" />
+        </div>
+        <div class="field-group">
+          <label>City</label>
+          <input type="text" id="editCity" value="Addis Ababa" />
+        </div>
+        <div class="field-group">
+          <label>4-Digit Withdrawal Security PIN (Default: 1234)</label>
+          <input type="password" id="editPin" maxlength="4" placeholder="Enter new 4-digit PIN" />
+        </div>
+        <button class="btn-green" onclick="savePhoneEdit()">SAVE PROFILE & LINK PHONE</button>
+      </div>
+    </div>
+
+    <!-- VIEW 3: SERVER-SIDE GAMES -->
+    <div id="view-games" class="view-section">
+      <div class="card-panel">
+        <h3 style="color:var(--gold);margin-bottom:6px;">🎰 Golden 1X Slots (Server RNG)</h3>
+        <p style="font-size:12px;color:#aaa;">Match 3 symbols for up to 15x payout, or any 2 matching symbols for 1.5x!</p>
+        <div class="slot-machine">
+          <div class="reel" id="reel0">7️⃣</div>
+          <div class="reel" id="reel1">💎</div>
+          <div class="reel" id="reel2">7️⃣</div>
+        </div>
+        <div class="field-group">
+          <label>Bet Amount (ETB)</label>
+          <input type="number" id="slotBet" value="10" min="5" />
+        </div>
+        <button class="btn-primary" onclick="spinSlots()">SPIN SLOTS</button>
+        <div id="slotResult" style="text-align:center;margin-top:10px;font-weight:700;"></div>
+      </div>
+
+      <div class="card-panel">
+        <h3 style="color:var(--gold);margin-bottom:6px;">🎡 Wheel of Fortune</h3>
+        <p style="font-size:12px;color:#aaa;">Multipliers: 0x, 0.5x, 1.2x, 1.5x, 2x, 3x, 5x</p>
+        <div class="field-group" style="margin-top:10px;">
+          <label>Bet Amount (ETB)</label>
+          <input type="number" id="wheelBet" value="20" min="5" />
+        </div>
+        <button class="btn-green" onclick="spinWheel()">SPIN WHEEL</button>
+        <div id="wheelResult" style="text-align:center;margin-top:10px;font-weight:700;"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: TRANSACTION HISTORY -->
+    <div id="view-history" class="view-section">
+      <div class="card-panel">
+        <h3 style="color:var(--gold);margin-bottom:10px;">Recent Transactions</h3>
+        <div id="txList" style="font-size:13px;color:#ccc;">No transactions yet.</div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: ADMIN APPROVAL PANEL -->
+    <div id="view-admin" class="view-section">
+      <div class="card-panel">
+        <h3 style="color:var(--gold);margin-bottom:6px;">🛡️ Admin Payment Verification</h3>
+        <p style="font-size:12px;color:#aaa;margin-bottom:12px;">Approve user Telebirr, CBEBirr, or Crypto deposits to credit their balance + 100% bonus.</p>
+        <div id="adminQueue"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="modal-backdrop" id="payModal">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="modalTitle" style="color:var(--gold);">Deposit via Telebirr</h3>
+        <button onclick="closeModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button>
+      </div>
+      <div id="merchantInstructions" style="background:#1c1c1c;padding:12px;border-radius:8px;font-size:13px;margin-bottom:12px;border-left:3px solid var(--gold);"></div>
+      <div class="field-group">
+        <label id="amountLabel">Amount (ETB)</label>
+        <input type="number" id="txAmount" placeholder="Enter amount (e.g. 500)" />
+      </div>
+      <div class="field-group">
+        <label id="refLabel">Transaction ID / Receipt Code</label>
+        <input type="text" id="txRef" placeholder="e.g. BJK82910X or Wallet Address" />
+      </div>
+      <div class="field-group" id="pinFieldGroup" style="display:none;">
+        <label>4-Digit Withdraw PIN</label>
+        <input type="password" id="txPin" maxlength="4" placeholder="1234" />
+      </div>
+      <button class="btn-green" onclick="submitTransaction()">CONFIRM & SUBMIT</button>
+    </div>
+  </div>
+
+  <!-- Slide-out Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+  <div class="drawer" id="drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <strong style="color:var(--gold);font-size:16px;">MENU</strong>
+      <button onclick="toggleDrawer(false)" style="background:none;border:none;color:#fff;font-size:20px;">✕</button>
+    </div>
+    <div class="drawer-item" onclick="switchTab('games');toggleDrawer(false)">🎰 Slots</div>
+    <div class="drawer-item" onclick="switchTab('games');toggleDrawer(false)">🎡 Wheel of Fortune</div>
+    <div class="drawer-item" onclick="switchTab('wallet');toggleDrawer(false)">💳 Deposit & Withdraw</div>
+    <div class="drawer-item" onclick="switchTab('office');toggleDrawer(false)">📱 Office / Phone Edit</div>
+    <div class="drawer-item" onclick="switchTab('history');toggleDrawer(false)">📜 Transaction History</div>
+    <div style="margin-top:16px;padding:10px;background:#1e1e1e;border-radius:8px;font-size:12px;color:#aaa;">
+      <div>Time at the casino:</div>
+      <div id="gmtClock" style="color:#fff;font-weight:700;margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <button class="chat-fab" onclick="showToast('Live Support: Send your Account ID & Receipt to @support on Telegram')">🎧</button>
+
+  <script>
+    const INITIAL_TAB = "{{ initial_tab }}";
+    let currentUser = null;
+    let selectedMethod = null;
+
+    const PAYMENT_METHODS = [
+      { cat: "Recommended", name: "Telebirr (Auto)", currency: "ETB", bonus: false, badge: "telebirr", info: "Send ETB to Merchant Telebirr: <strong>0911-223344</strong> (Name: 1XWALLET), then paste the Telebirr SMS Transaction ID below." },
+      { cat: "Recommended", name: "USDT (TRC20)", currency: "USDT", bonus: true, badge: "₮ TRC20", info: "Send USDT (TRC20) to: <strong>TX9kL8mP4vQ2wR7nJ5cB1xZ9aE4hU6yT3p</strong> and paste your TXID hash below." },
+      { cat: "Recommended", name: "CBEBirr (Auto)", currency: "ETB", bonus: false, badge: "CBE Birr", info: "Transfer via CBEBirr to Merchant Code: <strong>884920</strong>, then paste your CBE receipt reference below." },
+      { cat: "E-wallets", name: "BinancePay", currency: "USDT", bonus: false, badge: "BINANCE PAY", info: "Send via Binance Pay ID: <strong>482910442</strong> and enter your Order ID below." },
+      { cat: "E-wallets", name: "Bybit", currency: "USDT", bonus: false, badge: "BYBIT", info: "Send via Bybit UID: <strong>99201482</strong> and enter your Internal Transfer ID below." },
+      { cat: "Cryptocurrency", name: "Binance Coin BSC", currency: "USDT", bonus: true, badge: "BNB BSC", info: "Send BEP20 value in USDT equivalent to BSC address: <strong>0x71C...9A2</strong>" },
+      { cat: "Cryptocurrency", name: "TRON", currency: "USDT", bonus: true, badge: "TRX", info: "Send TRX to: <strong>TX9kL8mP4vQ2wR7nJ5cB1xZ9aE4hU6yT3p</strong>" },
+      { cat: "Cryptocurrency", name: "Bitcoin", currency: "USDT", bonus: true, badge: "₿ BTC", info: "Send BTC to: <strong>bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</strong>" },
+      { cat: "Cryptocurrency", name: "USDT (TON)", currency: "USDT", bonus: true, badge: "₮ TON", info: "Send USDT on TON network to: <strong>UQD9x...7kL</strong>" },
+      { cat: "Cryptocurrency", name: "Solana", currency: "USDT", bonus: true, badge: "SOL", info: "Send SOL to: <strong>7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU</strong>" },
+      { cat: "Cryptocurrency", name: "Litecoin", currency: "USDT", bonus: true, badge: "Ł LTC", info: "Send LTC to: <strong>ltc1q482910...</strong>" },
+      { cat: "Cryptocurrency", name: "Ethereum", currency: "USDT", bonus: true, badge: "Ξ ETH", info: "Send ETH (ERC20) to: <strong>0x71C...9A2</strong>" }
+    ];
+
+    window.addEventListener("load", async () => {
+      setTimeout(() => {
+        const s = document.getElementById("splash");
+        s.style.opacity = "0";
+        setTimeout(() => s.remove(), 400);
+      }, 800);
+
+      renderPayments();
+      updateClock();
+      setInterval(updateClock, 1000);
+      await refreshState();
+      if (INITIAL_TAB === "office") switchTab("office");
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 3500);
+    }
+
+    function updateClock() {
+      const now = new Date().toUTCString().replace("GMT", "(GMT)");
+      document.getElementById("gmtClock").textContent = now;
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById("drawer").classList.toggle("open", open);
+      document.getElementById("drawerBackdrop").classList.toggle("open", open);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".nav-tab").forEach(el => el.classList.toggle("active", el.dataset.tab === tab));
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.getElementById("view-" + tab).classList.add("active");
+    }
+
+    function renderPayments() {
+      const query = document.getElementById("searchMethod").value.toLowerCase();
+      const container = document.getElementById("paymentSections");
+      const cats = ["Recommended", "E-wallets", "Cryptocurrency"];
+      container.innerHTML = "";
+
+      cats.forEach(cat => {
+        const items = PAYMENT_METHODS.filter(m => m.cat === cat && m.name.toLowerCase().includes(query));
+        if (!items.length) return;
+        let html = `<div class="section-title">${cat}</div><div class="pay-grid">`;
+        items.forEach(item => {
+          html += `
+            <div class="pay-card" onclick='openPayModal(${JSON.stringify(item)})'>
+              ${item.bonus ? '<div class="bonus-ribbon">BONUS +100%</div>' : ''}
+              <div class="pay-logo-box">${item.badge}</div>
+              <div class="pay-name">${item.name}</div>
+            </div>`;
+        });
+        html += `</div>`;
+        container.innerHTML += html;
+      });
+    }
+
+    function openPayModal(method) {
+      if (!currentUser) {
+        showToast("Please login or register in OFFICE / PHONE first!");
+        switchTab("office");
+        return;
+      }
+      selectedMethod = method;
+      const dir = document.getElementById("txDirection").value;
+      document.getElementById("modalTitle").textContent = `${dir}: ${method.name}`;
+      document.getElementById("amountLabel").textContent = `Amount (${method.currency})`;
+
+      if (dir === "DEPOSIT") {
+        document.getElementById("merchantInstructions").innerHTML = method.info;
+        document.getElementById("refLabel").textContent = "Transaction ID / Receipt Reference";
+        document.getElementById("pinFieldGroup").style.display = "none";
+      } else {
+        document.getElementById("merchantInstructions").innerHTML = `Enter your receiving <strong>${method.name}</strong> phone number or wallet address below.`;
+        document.getElementById("refLabel").textContent = "Destination Phone / Wallet Address";
+        document.getElementById("txRef").value = currentUser.phone || "";
+        document.getElementById("pinFieldGroup").style.display = "block";
+      }
+      document.getElementById("payModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("payModal").classList.remove("open");
+    }
+
+    async function submitTransaction() {
+      const dir = document.getElementById("txDirection").value;
+      const amount = document.getElementById("txAmount").value;
+      const ref = document.getElementById("txRef").value;
+      const pin = document.getElementById("txPin").value;
+
+      const endpoint = dir === "DEPOSIT" ? "/api/deposit" : "/api/withdraw";
+      const payload = dir === "DEPOSIT"
+        ? { method: selectedMethod.name, currency: selectedMethod.currency, amount, reference_code: ref, has_bonus: selectedMethod.bonus }
+        : { method: selectedMethod.name, currency: selectedMethod.currency, amount, destination: ref, withdraw_pin: pin };
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error);
+
+      closeModal();
+      document.getElementById("txAmount").value = "";
+      document.getElementById("txRef").value = "";
+      showToast(data.message);
+      await refreshState();
+    }
+
+    async function submitAuth(url) {
+      const username = document.getElementById("authUser").value;
+      const password = document.getElementById("authPass").value;
+      const phone = document.getElementById("authPhone").value;
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password, phone })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error);
+
+      showToast("Welcome " + data.user.username + "!");
+      await refreshState();
+    }
+
+    async function logoutUser() {
+      await fetch("/api/logout", { method: "POST" });
+      currentUser = null;
+      await refreshState();
+      showToast("Logged out");
+    }
+
+    async function savePhoneEdit() {
+      const payload = {
+        phone: document.getElementById("editPhone").value,
+        full_name: document.getElementById("editFullName").value,
+        email: document.getElementById("editEmail").value,
+        city: document.getElementById("editCity").value,
+        withdraw_pin: document.getElementById("editPin").value
+      };
+      const res = await fetch("/api/office/phoneedit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error);
+      showToast("Profile & Phone updated successfully!");
+      await refreshState();
+    }
+
+    async function spinSlots() {
+      const bet = document.getElementById("slotBet").value;
+      const res = await fetch("/api/play/slots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bet })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error);
+
+      data.reels.forEach((sym, idx) => document.getElementById("reel" + idx).textContent = sym);
+      document.getElementById("slotResult").innerHTML = data.win_amount > 0
+        ? `<span style="color:#5cb85c;">YOU WON ${data.win_amount} ETB (${data.multiplier}x)!</span>`
+        : `<span style="color:#aaa;">No win this spin. Try again!</span>`;
+      await refreshState();
+    }
+
+    async function spinWheel() {
+      const bet = document.getElementById("wheelBet").value;
+      const res = await fetch("/api/play/wheel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bet })
+      });
+      const data = await res.json();
+      if (!data.ok) return showToast(data.error);
+
+      document.getElementById("wheelResult").innerHTML = data.win_amount > 0
+        ? `<span style="color:#5cb85c;">Landed on ${data.multiplier}x — Won ${data.win_amount} ETB!</span>`
+        : `<span style="color:#d9534f;">Landed on 0x — Better luck next spin!</span>`;
+      await refreshState();
+    }
+
+    async function adminAction(txId, action) {
+      const res = await fetch(`/api/admin/tx/${txId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast("Transaction " + action);
+        await refreshState();
+      }
+    }
+
+    function copyAccountId() {
+      const id = document.getElementById("displayAccountId").textContent;
+      navigator.clipboard.writeText(id);
+      showToast("Copied Account ID: " + id);
+    }
+
+    async function refreshState() {
+      const res = await fetch("/api/me");
+      const data = await res.json();
+      if (!data.authenticated) {
+        currentUser = null;
+        document.getElementById("displayAccountId").textContent = "LOGIN FIRST";
+        document.getElementById("topEtb").textContent = "0.00";
+        document.getElementById("topBonus").textContent = "0.00";
+        document.getElementById("topUsdt").textContent = "0.00";
+        document.getElementById("authCard").style.display = "block";
+        document.getElementById("officeCard").style.display = "none";
+        document.getElementById("adminTabBtn").style.display = "none";
+        return;
+      }
+
+      currentUser = data.user;
+      document.getElementById("displayAccountId").textContent = currentUser.account_id;
+      document.getElementById("topEtb").textContent = currentUser.balance_etb.toFixed(2);
+      document.getElementById("topBonus").textContent = currentUser.bonus_etb.toFixed(2);
+      document.getElementById("topUsdt").textContent = currentUser.balance_usdt.toFixed(2);
+
+      document.getElementById("authCard").style.display = "none";
+      document.getElementById("officeCard").style.display = "block";
+      document.getElementById("profAccId").textContent = currentUser.account_id;
+      document.getElementById("profPhoneStatus").innerHTML = currentUser.phone_verified
+        ? `<span style="color:#5cb85c;">Verified (${currentUser.phone})</span>`
+        : `<span style="color:#f0ad4e;">Not linked yet</span>`;
+      document.getElementById("editPhone").value = currentUser.phone;
+      document.getElementById("editFullName").value = currentUser.full_name;
+      document.getElementById("editEmail").value = currentUser.email;
+      document.getElementById("editCity").value = currentUser.city;
+
+      // Render Transaction History
+      const txList = document.getElementById("txList");
+      if (!data.transactions.length) {
+        txList.innerHTML = "No transactions yet.";
+      } else {
+        txList.innerHTML = data.transactions.map(t => `
+          <div style="padding:10px 0;border-bottom:1px solid #383838;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>${t.tx_type}</strong> • ${t.method}<br/>
+              <span style="font-size:11px;color:#888;">Ref: ${t.reference_code} | ${t.created_at}</span>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">${t.amount} ${t.currency}</div>
+              <span class="badge badge-${t.status}">${t.status}</span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // Admin Queue
+      if (currentUser.is_admin) {
+        document.getElementById("adminTabBtn").style.display = "block";
+        const q = document.getElementById("adminQueue");
+        if (!data.admin_pending.length) {
+          q.innerHTML = "<p style='color:#999;font-size:13px;'>No pending deposit/withdraw requests.</p>";
+        } else {
+          q.innerHTML = data.admin_pending.map(p => `
+            <div style="background:#1c1c1c;padding:10px;border-radius:8px;margin-bottom:8px;font-size:12px;">
+              <div><strong>${p.tx_type}</strong> — ${p.amount} ${p.currency} (${p.method})</div>
+              <div style="color:#aaa;">User: ${p.username} (ID: ${p.account_id}) | Phone: ${p.phone || 'N/A'}</div>
+              <div style="color:var(--gold);margin:4px 0;">Ref / Dest: ${p.reference_code}</div>
+              <div style="display:flex;gap:8px;margin-top:6px;">
+                <button class="btn-green" style="padding:6px;" onclick="adminAction(${p.id}, 'APPROVED')">APPROVE</button>
+                <button class="btn-danger" onclick="adminAction(${p.id}, 'REJECTED')">REJECT</button>
+              </div>
+            </div>
+          `).join("");
+        }
+      }
+    }
+  </script>
+</body>
+</html>
